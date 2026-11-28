@@ -1,0 +1,81 @@
+package com.baozistore.controller;
+
+import com.baozistore.model.Pedido;
+import com.baozistore.repository.ClienteRepository;
+import com.baozistore.repository.PedidoRepository;
+import com.baozistore.repository.ProdutoRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/pedidos")
+public class PedidoController {
+
+    private final PedidoRepository pedidoRepository;
+    private final ClienteRepository clienteRepository;
+    private final ProdutoRepository produtoRepository;
+
+    public PedidoController(PedidoRepository pedidoRepository,
+                            ClienteRepository clienteRepository,
+                            ProdutoRepository produtoRepository) {
+        this.pedidoRepository = pedidoRepository;
+        this.clienteRepository = clienteRepository;
+        this.produtoRepository = produtoRepository;
+    }
+
+    @PostMapping
+    public ResponseEntity<Pedido> criar(@RequestBody Pedido pedido) {
+        if (!clienteRepository.existsById(pedido.getClienteId())
+                || !produtoRepository.existsById(pedido.getProdutoId())
+                || pedido.getQuantidade() == null
+                || pedido.getQuantidade() <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        pedido.setId(null);
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidoRepository.save(pedido));
+    }
+
+    @GetMapping
+    public List<Pedido> listar() {
+        return pedidoRepository.findAll();
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Pedido> buscar(@PathVariable Long id) {
+        return pedidoRepository.findById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Pedido> atualizar(@PathVariable Long id, @RequestBody Pedido pedido) {
+        if (!pedidoRepository.existsById(id)
+                || !clienteRepository.existsById(pedido.getClienteId())
+                || !produtoRepository.existsById(pedido.getProdutoId())
+                || pedido.getQuantidade() == null
+                || pedido.getQuantidade() <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        pedido.setId(id);
+        return ResponseEntity.ok(pedidoRepository.save(pedido));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> excluir(@PathVariable Long id) {
+        if (!pedidoRepository.existsById(id)) {
+            return ResponseEntity.notFound().build();
+        }
+        pedidoRepository.deleteById(id);
+        return ResponseEntity.noContent().build();
+    }
+}
